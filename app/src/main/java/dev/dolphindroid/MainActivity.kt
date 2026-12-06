@@ -1,6 +1,9 @@
 package dev.dolphindroid
 
+import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,8 +34,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -56,7 +64,7 @@ data class Entry(val file: File, val isDir: Boolean, val size: Long, val modifie
 
 enum class SortMode { NAME, SIZE, DATE }
 
-enum class DialogType { NewFolder, Rename, Delete, Move, Copy }
+enum class DialogType { NewFolder, NewFile, Rename, Delete, Move, Copy }
 
 // ---------------- Activity ----------------
 
@@ -204,7 +212,7 @@ fun DolphinApp() {
                 val root = Environment.getExternalStorageDirectory()
                 val bookmarks = listOf(
                     "\uD83C\uDFE0  Internal Storage" to root,
-                    "\u2B07  Downloads" to File(root, "Downloads"),
+                    "\u2B07  Downloads" to downloadsDir(root),
                     "\uD83D\uDDBC  Pictures" to File(root, "Pictures"),
                     "\uD83C\uDFAC  Movies" to File(root, "Movies"),
                     "\uD83D\uDCDC  Documents" to File(root, "Documents")
@@ -311,8 +319,15 @@ fun DolphinApp() {
                                 )
                             }
                             IconButton(onClick = {
+                                dialog = DialogType.NewFile
+                                dialogText = uniqueName(currentPath, "newfile.txt")
+                            }) {
+                                Icon(Icons.Default.NoteAdd, "New file",
+                                    tint = Breeze.Accent)
+                            }
+                            IconButton(onClick = {
                                 dialog = DialogType.NewFolder
-                                dialogText = "New Folder"
+                                dialogText = uniqueName(currentPath, "New Folder")
                             }) {
                                 Icon(Icons.Default.CreateNewFolder, "New folder",
                                     tint = Breeze.Accent)
@@ -423,6 +438,7 @@ fun DolphinApp() {
                     Snackbar(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(8.dp),
                         containerColor = Breeze.Window
                     ) {
@@ -454,6 +470,22 @@ fun DolphinApp() {
             onConfirm = {
                 File(currentPath, it).mkdirs()
                 refresh(currentPath)
+                dialog = null
+            }
+        )
+        DialogType.NewFile -> TextInputDialog(
+            title = "New File", initial = dialogText,
+            onDismiss = { dialog = null },
+            onConfirm = {
+                val f = File(currentPath, it)
+                when {
+                    f.exists() -> toast("'$it' already exists")
+                    f.createNewFile() -> {
+                        refresh(currentPath)
+                        toast("Created '$it'")
+                    }
+                    else -> toast("Could not create '$it'")
+                }
                 dialog = null
             }
         )
@@ -618,7 +650,7 @@ fun FileRow(entry: Entry, selected: Boolean, onClick: () -> Unit, onLongClick: (
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(iconFor(entry), fontSize = 22.sp)
+            FileThumb(entry)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -647,6 +679,47 @@ fun FileRow(entry: Entry, selected: Boolean, onClick: () -> Unit, onLongClick: (
     }
 }
 
+@Composable
+fun FileThumb(entry: Entry) {
+    var bmp by remember(entry.file) { mutableStateOf<Bitmap?>(null) }
+    val ctx = LocalContext.current
+    LaunchedEffect(entry.file) {
+        bmp = if (!entry.isDir && FileOps.isImage(entry.file)) {
+            withContext(Dispatchers.IO) { loadThumb(ctx, entry.file) }
+        } else null
+    }
+    val b = bmp
+    if (b != null) {
+        Image(
+            bitmap = b.asImageBitmap(), contentDescription = null,
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Text(iconFor(entry), fontSize = 22.sp)
+    }
+}
+
+fun loadThumb(ctx: Context, file: File): Bitmap? = try {
+    if (Build.VERSION.SDK_INT >= 29) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            ctx, "${ctx.packageName}.fileprovider", file
+        )
+        ctx.contentResolver.loadThumbnail(uri, android.util.Size(192, 192), null)
+    } else {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 384) sample *= 2
+        BitmapFactory.decodeFile(
+            file.absolutePath,
+            BitmapFactory.Options().apply { inSampleSize = sample }
+        )
+    }
+} catch (e: Throwable) {
+    null
+}
+
 fun iconFor(e: Entry): String = when {
     e.isDir -> "\uD83D\uDCC1"
     e.file.extension.equals("apk", true) -> "\uD83D\uDCE6"
@@ -670,7 +743,10 @@ fun SelectionBar(
     onOpenWith: () -> Unit,
     onClear: () -> Unit
 ) {
-    Surface(color = Breeze.Window) {
+    Surface(
+        color = Breeze.Window,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+    ) {
         Column {
             HorizontalDivider(color = Breeze.Accent)
             Row(
@@ -709,7 +785,10 @@ fun IconAction(
 
 @Composable
 fun StatusBar(left: String, right: String) {
-    Surface(color = Breeze.Window) {
+    Surface(
+        color = Breeze.Window,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -842,4 +921,23 @@ fun hasAllFilesAccess(ctx: android.content.Context): Boolean {
     return if (Build.VERSION.SDK_INT >= 30)
         Environment.isExternalStorageManager()
     else true
+}
+
+// The real downloads folder is usually "Download" (singular); prefer whichever
+// candidate actually exists and has content.
+fun downloadsDir(root: File): File {
+    val candidates = listOf(File(root, "Download"), File(root, "Downloads"))
+    return candidates.firstOrNull { it.isDirectory && it.listFiles()?.isNotEmpty() == true }
+        ?: candidates.firstOrNull { it.isDirectory }
+        ?: candidates.first()
+}
+
+// "newfile.txt" -> "newfile (2).txt" if taken
+fun uniqueName(dir: File, name: String): String {
+    if (!File(dir, name).exists()) return name
+    val base = name.substringBeforeLast('.')
+    val ext = name.substringAfterLast('.', "")
+    var i = 2
+    while (File(dir, "$base ($i)$ext").exists()) i++
+    return "$base ($i)$ext"
 }
