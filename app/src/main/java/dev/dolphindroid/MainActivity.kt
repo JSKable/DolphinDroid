@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.ArrowUpward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -135,8 +135,6 @@ fun DolphinApp() {
         return true
     }
 
-    fun toast(msg: String) = snack(msg, null)
-
     fun snack(msg: String, undo: UndoOp? = null) {
         if (undo != null) {
             undoStack.addLast(undo)
@@ -152,6 +150,8 @@ fun DolphinApp() {
             statusMsg = null
         }
     }
+
+    fun toast(msg: String) = snack(msg, null)
 
     fun performUndo() {
         val op = snackUndo ?: return
@@ -280,7 +280,7 @@ fun DolphinApp() {
                                     enabled = currentPath.parentFile != null,
                                     onClick = { currentPath.parentFile?.let { navigate(it) } }
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowUpward, "Up",
+                                    Icon(Icons.Default.ArrowUpward, "Up",
                                         tint = Breeze.TextNormal)
                                 }
                             }
@@ -651,8 +651,8 @@ fun iconFor(e: Entry): String = when {
     e.isDir -> "\uD83D\uDCC1"
     e.file.extension.equals("apk", true) -> "\uD83D\uDCE6"
     FileOps.isImage(e.file) -> "\uD83D\uDDBC\uFE0F"
-    e.file.extension.matches(Regex("mp4|mkv|avi|mov", "IG")) -> "\uD83C\uDFAC"
-    e.file.extension.matches(Regex("mp3|flac|ogg|m4a", "IG")) -> "\uD83C\uDFB5"
+    e.file.extension.lowercase() in setOf("mp4", "mkv", "avi", "mov") -> "\uD83C\uDFAC"
+    e.file.extension.lowercase() in setOf("mp3", "flac", "ogg", "m4a") -> "\uD83C\uDFB5"
     e.file.extension.equals("zip", true) -> "\uD83D\uDCDC"
     FileOps.isText(e.file) -> "\uD83D\uDCC4"
     else -> "\uD83D\uDCC3"

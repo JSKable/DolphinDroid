@@ -170,7 +170,7 @@ fun ImageViewerScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit
         if (bitmap == null) onToast("Cannot decode image")
     }
 
-    BackHandler(onClose)
+    BackHandler(onBack = onClose)
 
     Box(
         modifier = Modifier
