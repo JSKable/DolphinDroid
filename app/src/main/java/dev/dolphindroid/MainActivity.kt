@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -200,27 +203,40 @@ fun DolphinApp() {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = Breeze.Window) {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    "DolphinDroid", color = Breeze.Accent, fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surface) {
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+                ) {
+                    Text("\uD83D\uDC2C", fontSize = 26.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "DolphinDroid",
+                        color = MaterialTheme.colorScheme.primary, fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                HorizontalDivider(color = Breeze.Separator)
                 Spacer(Modifier.height(8.dp))
                 val root = Environment.getExternalStorageDirectory()
                 val bookmarks = listOf(
-                    "\uD83C\uDFE0  Internal Storage" to root,
-                    "\u2B07  Downloads" to downloadsDir(root),
-                    "\uD83D\uDDBC  Pictures" to File(root, "Pictures"),
-                    "\uD83C\uDFAC  Movies" to File(root, "Movies"),
-                    "\uD83D\uDCDC  Documents" to File(root, "Documents")
+                    Triple("Internal storage", root, Icons.Default.Folder),
+                    Triple("Downloads", downloadsDir(root), Icons.Default.Download),
+                    Triple("Pictures", File(root, "Pictures"), Icons.Default.Photo),
+                    Triple("Movies", File(root, "Movies"), Icons.Default.Movie),
+                    Triple("Documents", File(root, "Documents"), Icons.Default.Description)
                 )
-                bookmarks.forEach { (label, dir) ->
+                bookmarks.forEach { (label, dir, icon) ->
                     NavigationDrawerItem(
-                        label = { Text(label, color = Breeze.TextNormal) },
-                        selected = false,
+                        label = { Text(label) },
+                        icon = { Icon(icon, null) },
+                        selected = currentPath.absolutePath == dir.absolutePath,
+                        shape = RoundedCornerShape(28.dp),
                         onClick = {
                             scope.launch { drawerState.close() }
                             navigate(dir)
@@ -228,23 +244,26 @@ fun DolphinApp() {
                         colors = NavigationDrawerItemDefaults.colors(
                             unselectedContainerColor = Color.Transparent
                         ),
-                        modifier = Modifier.padding(horizontal = 8.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                HorizontalDivider(color = Breeze.Separator)
                 NavigationDrawerItem(
-                    label = { Text("\uD83D\uDC41  Show hidden files", color = Breeze.TextNormal) },
+                    label = { Text("Show hidden files") },
+                    icon = { Icon(Icons.Default.Visibility, null) },
                     selected = showHidden,
+                    shape = RoundedCornerShape(28.dp),
                     onClick = { showHidden = !showHidden },
                     colors = NavigationDrawerItemDefaults.colors(
                         unselectedContainerColor = Color.Transparent
                     ),
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                 )
                 NavigationDrawerItem(
-                    label = { Text("\uD83D\uDDD1  Empty trash", color = Breeze.TextNormal) },
+                    label = { Text("Empty trash") },
+                    icon = { Icon(Icons.Default.Delete, null) },
                     selected = false,
+                    shape = RoundedCornerShape(28.dp),
                     onClick = {
                         FileOps.delete(FileOps.trashDir(ctx))
                         FileOps.trashDir(ctx).mkdirs()
@@ -255,13 +274,14 @@ fun DolphinApp() {
                     colors = NavigationDrawerItemDefaults.colors(
                         unselectedContainerColor = Color.Transparent
                     ),
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                 )
+                Spacer(Modifier.height(12.dp))
             }
         }
     ) {
         Scaffold(
-            containerColor = Breeze.Background,
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 Column {
                     TopAppBar(
@@ -272,7 +292,7 @@ fun DolphinApp() {
                                     scope.launch { drawerState.open() }
                                 }) {
                                     Icon(Icons.Default.Menu, "Menu",
-                                        tint = Breeze.TextNormal)
+                                        tint = MaterialTheme.colorScheme.onSurface)
                                 }
                                 IconButton(
                                     enabled = history.isNotEmpty(),
@@ -281,7 +301,7 @@ fun DolphinApp() {
                                     Icon(
                                         Icons.AutoMirrored.Filled.ArrowBack, "Back",
                                         tint = if (history.isEmpty())
-                                            Breeze.TextDisabled else Breeze.TextNormal
+                                            MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                                 IconButton(
@@ -289,13 +309,13 @@ fun DolphinApp() {
                                     onClick = { currentPath.parentFile?.let { navigate(it) } }
                                 ) {
                                     Icon(Icons.Default.ArrowUpward, "Up",
-                                        tint = Breeze.TextNormal)
+                                        tint = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                         },
                         actions = {
                             IconButton(onClick = { showSortMenu = true }) {
-                                Icon(Icons.Default.Sort, "Sort", tint = Breeze.TextNormal)
+                                Icon(Icons.Default.Sort, "Sort", tint = MaterialTheme.colorScheme.onSurface)
                             }
                             DropdownMenu(
                                 expanded = showSortMenu,
@@ -323,21 +343,20 @@ fun DolphinApp() {
                                 dialogText = uniqueName(currentPath, "newfile.txt")
                             }) {
                                 Icon(Icons.Default.NoteAdd, "New file",
-                                    tint = Breeze.Accent)
+                                    tint = MaterialTheme.colorScheme.primary)
                             }
                             IconButton(onClick = {
                                 dialog = DialogType.NewFolder
                                 dialogText = uniqueName(currentPath, "New Folder")
                             }) {
                                 Icon(Icons.Default.CreateNewFolder, "New folder",
-                                    tint = Breeze.Accent)
+                                    tint = MaterialTheme.colorScheme.primary)
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Breeze.Window
+                            containerColor = MaterialTheme.colorScheme.surface
                         )
                     )
-                    HorizontalDivider(color = Breeze.Separator)
                 }
             },
             bottomBar = {
@@ -407,8 +426,23 @@ fun DolphinApp() {
                         )
                     }
                 } else if (entries.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), Alignment.Center) {
-                        Text("Empty folder", color = Breeze.TextDisabled)
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            Icons.Default.FolderOpen, null,
+                            modifier = Modifier.size(72.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                .copy(alpha = 0.35f)
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Empty folder",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 15.sp
+                        )
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxSize()) {
@@ -439,20 +473,21 @@ fun DolphinApp() {
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(8.dp),
-                        containerColor = Breeze.Window
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(it, color = Breeze.TextNormal,
+                            Text(it, color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f))
                             if (snackUndo != null) {
                                 TextButton(onClick = { performUndo() }) {
                                     Icon(
-                                        Icons.Default.Undo, null, tint = Breeze.Accent,
+                                        Icons.Default.Undo, null, tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Undo", color = Breeze.Accent)
+                                    Text("Undo", color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
@@ -574,16 +609,32 @@ fun DolphinApp() {
 @Composable
 fun PermissionGate(onGrant: () -> Unit) {
     Box(Modifier.fillMaxSize(), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("\uD83D\uDC2C", fontSize = 48.sp)
-            Spacer(Modifier.height(12.dp))
-            Text("DolphinDroid needs file access", color = Breeze.TextNormal)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(horizontal = 32.dp)
+        ) {
+            Text("\uD83D\uDC2C", fontSize = 56.sp)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "DolphinDroid needs file access",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Medium
+            )
             Spacer(Modifier.height(8.dp))
+            Text(
+                "Grant “All files access” in settings to browse and manage your storage.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(20.dp))
             Button(
                 onClick = onGrant,
-                colors = ButtonDefaults.buttonColors(containerColor = Breeze.Accent)
+                shape = RoundedCornerShape(24.dp),
+                contentPadding = PaddingValues(horizontal = 28.dp, vertical = 4.dp)
             ) {
-                Text("Grant access", color = Color.Black)
+                Text("Grant access")
             }
         }
     }
@@ -595,28 +646,31 @@ fun BreadcrumbBar(path: File, onClick: (File) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(vertical = 8.dp),
+            .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically
     ) {
         segments.forEachIndexed { i, seg ->
             if (i > 0) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForwardIos, null,
-                    modifier = Modifier.size(10.dp), tint = Breeze.TextDisabled
+                    modifier = Modifier
+                        .padding(horizontal = 2.dp)
+                        .size(9.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
-                Spacer(Modifier.width(6.dp))
             }
+            val isLast = i == segments.lastIndex
             Text(
                 text = seg.name,
-                color = if (i == segments.lastIndex) Breeze.TextNormal else Breeze.Accent,
+                color = if (isLast) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.primary,
                 fontSize = 14.sp,
+                fontWeight = if (isLast) FontWeight.Medium else FontWeight.Normal,
                 modifier = Modifier
-                    .clickable { onClick(seg.file) }
-                    .padding(horizontal = 4.dp, vertical = 4.dp)
-                    .background(Breeze.Hover, RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(if (!isLast) Modifier.clickable { onClick(seg.file) } else Modifier)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
             )
-            Spacer(Modifier.width(4.dp))
         }
     }
 }
@@ -641,41 +695,50 @@ fun FileRow(entry: Entry, selected: Boolean, onClick: () -> Unit, onLongClick: (
         SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
             .format(Date(entry.modified))
     }
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (selected) Breeze.Selection else Color.Transparent)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FileThumb(entry)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    entry.file.name, color = Breeze.TextNormal, fontSize = 15.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    if (entry.isDir) "Folder"
-                    else "${FileOps.humanSize(entry.size)}  \u2022  $dateStr",
-                    color = Breeze.TextDisabled, fontSize = 12.sp
-                )
-            }
-            if (selected) {
-                Icon(
-                    Icons.Default.CheckCircle, null, tint = Breeze.Accent,
-                    modifier = Modifier.size(20.dp)
-                )
-            } else if (entry.isDir) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForwardIos, null,
-                    tint = Breeze.TextDisabled, modifier = Modifier.size(12.dp)
-                )
-            }
+    val scheme = MaterialTheme.colorScheme
+    val bg by animateColorAsState(
+        if (selected) scheme.secondaryContainer.copy(alpha = 0.55f)
+        else Color.Transparent,
+        label = "rowBackground"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FileThumb(entry)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                entry.file.name, color = scheme.onSurface, fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                if (entry.isDir) "Folder"
+                else "${FileOps.humanSize(entry.size)}  \u2022  $dateStr",
+                color = scheme.onSurfaceVariant, fontSize = 12.sp
+            )
         }
-        HorizontalDivider(color = Breeze.Separator.copy(alpha = 0.3f))
+        if (selected) {
+            Icon(
+                Icons.Default.CheckCircle, null, tint = scheme.primary,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(22.dp)
+            )
+        } else if (entry.isDir) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForwardIos, null,
+                tint = scheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.size(12.dp)
+            )
+        }
     }
 }
 
@@ -688,15 +751,24 @@ fun FileThumb(entry: Entry) {
             withContext(Dispatchers.IO) { loadThumb(ctx, entry.file) }
         } else null
     }
-    val b = bmp
-    if (b != null) {
-        Image(
-            bitmap = b.asImageBitmap(), contentDescription = null,
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Text(iconFor(entry), fontSize = 22.sp)
+    val kind = fileKind(entry)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(kind.color.copy(alpha = 0.16f))
+    ) {
+        val b = bmp
+        if (b != null) {
+            Image(
+                bitmap = b.asImageBitmap(), contentDescription = null,
+                modifier = Modifier.size(42.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Icon(kind.icon, null, tint = kind.color, modifier = Modifier.size(22.dp))
+        }
     }
 }
 
@@ -720,15 +792,26 @@ fun loadThumb(ctx: Context, file: File): Bitmap? = try {
     null
 }
 
-fun iconFor(e: Entry): String = when {
-    e.isDir -> "\uD83D\uDCC1"
-    e.file.extension.equals("apk", true) -> "\uD83D\uDCE6"
-    FileOps.isImage(e.file) -> "\uD83D\uDDBC\uFE0F"
-    e.file.extension.lowercase() in setOf("mp4", "mkv", "avi", "mov") -> "\uD83C\uDFAC"
-    e.file.extension.lowercase() in setOf("mp3", "flac", "ogg", "m4a") -> "\uD83C\uDFB5"
-    e.file.extension.equals("zip", true) -> "\uD83D\uDCDC"
-    FileOps.isText(e.file) -> "\uD83D\uDCC4"
-    else -> "\uD83D\uDCC3"
+data class FileKind(val icon: ImageVector, val color: Color)
+
+@Composable
+fun fileKind(e: Entry): FileKind {
+    val scheme = MaterialTheme.colorScheme
+    val ext = e.file.extension.lowercase()
+    return when {
+        e.isDir -> FileKind(Icons.Default.Folder, scheme.primary)
+        ext == "apk" -> FileKind(Icons.Default.Android, Color(0xFF81C784))
+        FileOps.isImage(e.file) -> FileKind(Icons.Default.Photo, Color(0xFF81C784))
+        ext in setOf("mp4", "mkv", "avi", "mov", "webm") ->
+            FileKind(Icons.Default.Movie, Color(0xFFBA68C8))
+        ext in setOf("mp3", "flac", "ogg", "m4a", "wav") ->
+            FileKind(Icons.Default.MusicNote, Color(0xFF4DD0E1))
+        ext == "zip" || ext in setOf("tar", "gz", "7z", "rar") ->
+            FileKind(Icons.Default.FolderZip, Color(0xFFFFB74D))
+        ext == "pdf" -> FileKind(Icons.Default.PictureAsPdf, Color(0xFFE57373))
+        FileOps.isText(e.file) -> FileKind(Icons.Default.Description, scheme.onSurfaceVariant)
+        else -> FileKind(Icons.Default.InsertDriveFile, scheme.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -744,31 +827,42 @@ fun SelectionBar(
     onClear: () -> Unit
 ) {
     Surface(
-        color = Breeze.Window,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 8.dp,
+        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 12.dp)
+            .padding(top = 4.dp, bottom = 10.dp)
     ) {
-        Column {
-            HorizontalDivider(color = Breeze.Accent)
-            Row(
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "$count selected",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "$count selected", color = Breeze.Accent, fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                IconAction(Icons.Default.ContentCopy, "Copy", onCopy)
-                IconAction(Icons.Default.DriveFileMove, "Move", onMove)
-                IconAction(Icons.Default.Edit, "Rename", onRename)
-                IconAction(Icons.Default.Delete, "Delete", onDelete, Breeze.Negative)
-                IconAction(Icons.Default.FolderZip, "Compress", onCompress)
-                IconAction(Icons.Default.Unarchive, "Extract", onExtract)
-                IconAction(Icons.Default.OpenInNew, "Open with", onOpenWith)
-                IconAction(Icons.Default.Close, "Clear", onClear)
-            }
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            IconAction(Icons.Default.ContentCopy, "Copy", onCopy)
+            IconAction(Icons.Default.DriveFileMove, "Move", onMove)
+            IconAction(Icons.Default.Edit, "Rename", onRename)
+            IconAction(Icons.Default.Delete, "Delete", onDelete, MaterialTheme.colorScheme.error)
+            IconAction(Icons.Default.FolderZip, "Compress", onCompress)
+            IconAction(Icons.Default.Unarchive, "Extract", onExtract)
+            IconAction(Icons.Default.OpenInNew, "Open with", onOpenWith)
+            IconAction(Icons.Default.Close, "Clear selection", onClear)
         }
     }
 }
@@ -776,7 +870,7 @@ fun SelectionBar(
 @Composable
 fun IconAction(
     icon: ImageVector, label: String, onClick: () -> Unit,
-    tint: Color = Breeze.TextNormal
+    tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
     IconButton(onClick = onClick) {
         Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
@@ -785,19 +879,21 @@ fun IconAction(
 
 @Composable
 fun StatusBar(left: String, right: String) {
-    Surface(
-        color = Breeze.Window,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 22.dp, vertical = 10.dp)
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            Text(left, color = Breeze.TextDisabled, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            Text(right, color = Breeze.TextDisabled, fontSize = 12.sp)
-        }
+        Text(
+            left, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            right, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp
+        )
     }
 }
 
@@ -809,26 +905,26 @@ fun TextInputDialog(
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Breeze.Window,
-        title = { Text(title, color = Breeze.TextNormal) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(title, color = MaterialTheme.colorScheme.onSurface) },
         text = {
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Breeze.Accent,
-                    focusedTextColor = Breeze.TextNormal
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         confirmButton = {
             TextButton(onClick = { if (text.isNotBlank()) onConfirm(text.trim()) }) {
-                Text("OK", color = Breeze.Accent)
+                Text("OK", color = MaterialTheme.colorScheme.primary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Breeze.TextDisabled)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -841,17 +937,17 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Breeze.Window,
-        title = { Text(title, color = Breeze.TextNormal) },
-        text = { Text(message, color = Breeze.TextDisabled) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(title, color = MaterialTheme.colorScheme.onSurface) },
+        text = { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("Confirm", color = Breeze.Negative)
+                Text("Confirm", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Breeze.TextDisabled)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
@@ -869,8 +965,8 @@ fun TargetFolderPicker(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Breeze.Window,
-        title = { Text(title, color = Breeze.TextNormal, fontSize = 16.sp) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp) },
         text = {
             Column(
                 Modifier
@@ -878,7 +974,7 @@ fun TargetFolderPicker(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    dir.absolutePath, color = Breeze.Accent, fontSize = 12.sp,
+                    dir.absolutePath, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
                 if (dir.parentFile != null) {
@@ -888,7 +984,7 @@ fun TargetFolderPicker(
                             .clickable { dir = dir.parentFile!! }
                             .padding(vertical = 8.dp)
                     ) {
-                        Text("\u2B06  ..", color = Breeze.TextNormal)
+                        Text("\u2B06  ..", color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 subs.forEach { sub ->
@@ -898,7 +994,7 @@ fun TargetFolderPicker(
                             .clickable { dir = sub }
                             .padding(vertical = 8.dp)
                     ) {
-                        Text("\uD83D\uDCC1  ${sub.name}", color = Breeze.TextNormal,
+                        Text("\uD83D\uDCC1  ${sub.name}", color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 14.sp)
                     }
                 }
@@ -906,12 +1002,12 @@ fun TargetFolderPicker(
         },
         confirmButton = {
             TextButton(onClick = { onPick(dir) }) {
-                Text("Select this folder", color = Breeze.Accent)
+                Text("Select this folder", color = MaterialTheme.colorScheme.primary)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Breeze.TextDisabled)
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )

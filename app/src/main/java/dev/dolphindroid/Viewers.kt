@@ -59,16 +59,16 @@ fun TextEditorScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit)
     BackHandler(onBack = { if (isDirty) showExitConfirm = true else onClose() })
 
     Scaffold(
-        containerColor = Breeze.Base,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         topBar = {
             TopAppBar(
-                title = { Text(file.name, color = Breeze.TextNormal, fontSize = 16.sp) },
+                title = { Text(file.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (isDirty) showExitConfirm = true else onClose()
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back",
-                            tint = Breeze.TextNormal)
+                            tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 actions = {
@@ -83,23 +83,23 @@ fun TextEditorScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit)
                         }
                     }) {
                         Icon(Icons.Default.Save, "Save",
-                            tint = if (isDirty) Breeze.Accent else Breeze.TextDisabled)
+                            tint = if (isDirty) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = {
                         text = text?.plus("\n")
                         isDirty = true
                     }) {
-                        Icon(Icons.Default.Add, "New line", tint = Breeze.TextNormal)
+                        Icon(Icons.Default.Add, "New line", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Breeze.Window)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         }
     ) { padding ->
         val content = text
         if (content == null) {
             Box(Modifier.padding(padding).fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(color = Breeze.Accent)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
             DisableSelection {
@@ -117,12 +117,12 @@ fun TextEditorScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit)
                     textStyle = TextStyle(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
-                        color = Breeze.TextNormal
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Breeze.Accent,
-                        unfocusedBorderColor = Breeze.Separator,
-                        cursorColor = Breeze.Accent
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        cursorColor = MaterialTheme.colorScheme.primary
                     )
                 )
             }
@@ -203,12 +203,12 @@ fun ImageViewerScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit
         } else {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
-                color = Breeze.Accent
+                color = MaterialTheme.colorScheme.primary
             )
         }
 
         Surface(
-            color = Breeze.Window.copy(alpha = 0.85f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
@@ -219,17 +219,17 @@ fun ImageViewerScreen(file: File, onClose: () -> Unit, onToast: (String) -> Unit
             ) {
                 IconButton(onClick = onClose) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close",
-                        tint = Breeze.TextNormal)
+                        tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Text(
-                    file.name, color = Breeze.TextNormal, fontSize = 14.sp,
+                    file.name, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
                     "${bmp?.width ?: "?"}\u00d7${bmp?.height ?: "?"}  \u2022  " +
                         FileOps.humanSize(file.length()),
-                    color = Breeze.TextDisabled, fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     modifier = Modifier.padding(end = 12.dp)
                 )
             }
@@ -261,21 +261,21 @@ fun ZipPreviewDialog(
 
     AlertDialog(
         onDismissRequest = { if (!extracting) onDismiss() },
-        containerColor = Breeze.Window,
-        title = { Text("\uD83D\uDCDC ${file.name}", color = Breeze.TextNormal, fontSize = 16.sp) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text("\uD83D\uDCDC ${file.name}", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp) },
         text = {
             Column(Modifier.heightIn(max = 360.dp)) {
                 val list = entries
                 when {
-                    list == null -> CircularProgressIndicator(color = Breeze.Accent)
+                    list == null -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     list.isEmpty() -> Text(
-                        "Empty or corrupt archive", color = Breeze.TextDisabled
+                        "Empty or corrupt archive", color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     else -> {
                         Text(
                             "${list.size} files  \u2022  " +
                                 FileOps.humanSize(list.sumOf { it.second }),
-                            color = Breeze.TextDisabled, fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         LazyColumn(Modifier.heightIn(max = 280.dp)) {
@@ -287,7 +287,7 @@ fun ZipPreviewDialog(
                                         FileOps.isText(File(name)) -> "\uD83D\uDCC4 $name"
                                         else -> "\uD83D\uDCC3 $name"
                                     },
-                                    color = Breeze.TextNormal, fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
@@ -297,7 +297,7 @@ fun ZipPreviewDialog(
                                 item {
                                     Text(
                                         "\u2026 and ${list.size - 100} more",
-                                        color = Breeze.TextDisabled, fontSize = 12.sp
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                                     )
                                 }
                             }
@@ -320,7 +320,7 @@ fun ZipPreviewDialog(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Breeze.Accent)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 if (extracting) {
                     CircularProgressIndicator(
@@ -334,7 +334,7 @@ fun ZipPreviewDialog(
         },
         dismissButton = {
             TextButton(enabled = !extracting, onClick = onDismiss) {
-                Text("Close", color = Breeze.TextDisabled)
+                Text("Close", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
