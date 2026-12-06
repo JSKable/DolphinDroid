@@ -28,6 +28,18 @@ gradle assembleDebug
 
 Requires JDK 17+ and the Android SDK (or Android Studio).
 
+## Releases
+
+Cutting a release is fully automated — just tag and push:
+
+```bash
+# 1. Bump versionName/versionCode in app/build.gradle.kts and commit
+# 2. Tag and push:
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+The [Release APK workflow](.github/workflows/release-apk.yml) then builds the APK and publishes a GitHub Release (`DolphinDroid-<tag>-debug.apk`) with auto-generated notes. Pre-release tags (e.g. `v1.1.0-rc1`) can be marked as prereleases in the workflow if needed.
+
 ## Permissions
 
 The app requests "All files access" (`MANAGE_EXTERNAL_STORAGE`) on Android 11+, which is required for a full-featured file manager. Everything else uses standard storage APIs.
